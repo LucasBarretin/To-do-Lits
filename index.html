@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Lista de Tarefas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .task-completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen py-8">
+    <div class="max-w-2xl mx-auto px-4">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">📝 Minha Lista de Tarefas</h1>
+            <p class="text-gray-600">Organize suas atividades e seja mais produtivo</p>
+        </div>
+
+        <!-- Add Task Form -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <div class="flex gap-3">
+                <input 
+                    type="text" 
+                    id="taskInput" 
+                    placeholder="Digite uma nova tarefa..."
+                    class="flex-1 px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    onkeypress="handleKeyPress(event)"
+                >
+                <button 
+                    onclick="addTask()"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center gap-2"
+                >
+                    <span>➕</span>
+                    Adicionar
+                </button>
+            </div>
+        </div>
+
+        <!-- Task Stats -->
+        <div class="grid grid-cols-3 gap-4 mb-6">
+            <div class="bg-white rounded-lg p-4 text-center shadow-md">
+                <div class="text-2xl font-bold text-blue-600" id="totalTasks">0</div>
+                <div class="text-sm text-gray-600">Total</div>
+            </div>
+            <div class="bg-white rounded-lg p-4 text-center shadow-md">
+                <div class="text-2xl font-bold text-green-600" id="completedTasks">0</div>
+                <div class="text-sm text-gray-600">Concluídas</div>
+            </div>
+            <div class="bg-white rounded-lg p-4 text-center shadow-md">
+                <div class="text-2xl font-bold text-orange-600" id="pendingTasks">0</div>
+                <div class="text-sm text-gray-600">Pendentes</div>
+            </div>
+        </div>
+
+        <!-- Filter Buttons -->
+        <div class="flex justify-center gap-2 mb-6">
+            <button onclick="filterTasks('all')" class="filter-btn bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                Todas
+            </button>
+            <button onclick="filterTasks('pending')" class="filter-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium">
+                Pendentes
+            </button>
+            <button onclick="filterTasks('completed')" class="filter-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium">
+                Concluídas
+            </button>
+        </div>
+
+        <!-- Tasks List -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div id="tasksList" class="divide-y divide-gray-100">
+                <!-- Tasks will be added here -->
+            </div>
+            <div id="emptyState" class="p-12 text-center text-gray-500">
+                <div class="text-6xl mb-4">📋</div>
+                <p class="text-lg">Nenhuma tarefa ainda</p>
+                <p class="text-sm">Adicione sua primeira tarefa acima!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let tasks = [];
+        let currentFilter = 'all';
+        let taskIdCounter = 1;
+
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const taskText = input.value.trim();
+            
+            if (taskText === '') {
+                alert('Por favor, digite uma tarefa!');
+                return;
+            }
+
+            const task = {
+                id: taskIdCounter++,
+                text: taskText,
+                completed: false,
+                createdAt: new Date()
+            };
+
+            tasks.push(task);
+            input.value = '';
+            renderTasks();
+            updateStats();
+        }
+
+        function toggleTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                task.completed = !task.completed;
+                renderTasks();
+                updateStats();
+            }
+        }
+
+        function deleteTask(taskId) {
+            if (confirm('Tem certeza que deseja excluir esta tarefa?')) {
+                tasks = tasks.filter(t => t.id !== taskId);
+                renderTasks();
+                updateStats();
+            }
+        }
+
+        function filterTasks(filter) {
+            currentFilter = filter;
+            
+            // Update filter buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-gray-600', 'text-white');
+                btn.classList.add('bg-gray-200', 'text-gray-700');
+            });
+            event.target.classList.remove('bg-gray-200', 'text-gray-700');
+            event.target.classList.add('bg-gray-600', 'text-white');
+            
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const tasksList = document.getElementById('tasksList');
+            const emptyState = document.getElementById('emptyState');
+            
+            let filteredTasks = tasks;
+            if (currentFilter === 'pending') {
+                filteredTasks = tasks.filter(t => !t.completed);
+            } else if (currentFilter === 'completed') {
+                filteredTasks = tasks.filter(t => t.completed);
+            }
+
+            if (filteredTasks.length === 0) {
+                tasksList.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            
+            tasksList.innerHTML = filteredTasks.map(task => `
+                <div class="p-4 flex items-center gap-4 hover:bg-gray-50 transition-colors fade-in ${task.completed ? 'task-completed' : ''}">
+                    <input 
+                        type="checkbox" 
+                        ${task.completed ? 'checked' : ''} 
+                        onchange="toggleTask(${task.id})"
+                        class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500"
+                    >
+                    <div class="flex-1">
+                        <p class="text-gray-800 ${task.completed ? 'line-through' : ''}">${task.text}</p>
+                        <p class="text-xs text-gray-500 mt-1">
+                            Criada em ${task.createdAt.toLocaleDateString('pt-BR')} às ${task.createdAt.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}
+                        </p>
+                    </div>
+                    <button 
+                        onclick="deleteTask(${task.id})"
+                        class="text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 transition-colors"
+                        title="Excluir tarefa"
+                    >
+                        🗑️
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function updateStats() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const pending = total - completed;
+
+            document.getElementById('totalTasks').textContent = total;
+            document.getElementById('completedTasks').textContent = completed;
+            document.getElementById('pendingTasks').textContent = pending;
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                addTask();
+            }
+        }
+
+        // Initialize
+        renderTasks();
+        updateStats();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97fb0912f6d9ca7a',t:'MTc1Nzk2OTgzNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
